@@ -4,7 +4,7 @@ A tiny web browser written from scratch in Rust. Still pretty early, but it actu
 
 ![Rust](https://img.shields.io/badge/made_with-Rust-orange?logo=rust&logoColor=white)
 ![Status](https://img.shields.io/badge/status-in_development-yellow)
-![License](https://img.shields.io/badge/license-OFL--1.1-blue)
+![License](https://img.shields.io/badge/License-Apache--2.0-blue)
 
 Rusty Browser is basically my attempt at making a browser without relying on an existing browser engine. It fetches pages, parses HTML, lays out text and draws everything itself.
 
