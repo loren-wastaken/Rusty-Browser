@@ -98,6 +98,11 @@ Some of these are probably gonna take a while.
 
 ## Licenses
 
+The project license (doesen't apply to the fonts and other things that have their own license)
+[Apache License 2.0](LICENSE)
+
+---
+
 The bundled font is **Arimo**, © 2026 The Arimo Project Authors, licensed under the SIL Open Font License 1.1.
 
 See `fonts/OFL.txt` for the full license. Please keep that file when redistributing.
