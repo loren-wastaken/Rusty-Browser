@@ -1,0 +1,21 @@
+[package]
+name = "rusty-browser"
+version = "0.1.0"
+edition = "2021"
+description = "Rusty Browser - a tiny from-scratch web browser for Linux"
+
+[dependencies]
+winit = "0.28"            # window + input (X11 / Wayland)
+softbuffer = "0.2"        # put a pixel buffer on the window, no GPU needed
+fontdue = "0.7"           # glyph rasterizer (pure Rust)
+html5ever = "0.26"        # spec-compliant HTML parser
+markup5ever_rcdom = "0.2" # simple DOM tree for html5ever
+ureq = "2"                # small blocking HTTP client (rustls)
+url = "2"                 # URL resolving
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
