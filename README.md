@@ -99,6 +99,7 @@ Some of these are probably gonna take a while.
 ## Licenses
 
 The project license (doesen't apply to the fonts and other things that have their own license)
+
 [Apache License 2.0](LICENSE)
 
 ---
