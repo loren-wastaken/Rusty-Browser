@@ -1,6 +1,10 @@
 # Rusty Browser
 
-A tiny web browser written from scratch in Rust. Linux first (X11 + Wayland).
+A tiny web browser written from scratch in Rust (X11 + Wayland).
+
+![Rust](https://img.shields.io/badge/made_with-Rust-orange?logo=rust&logoColor=white)
+![Status](https://img.shields.io/badge/status-in_development-yellow)
+![License](https://img.shields.io/badge/License-Apache--2.0-blue)
 
 ## Build & run
     cargo run --release                       # welcome page
