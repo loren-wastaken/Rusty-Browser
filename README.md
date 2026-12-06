@@ -1,113 +1,48 @@
 # Rusty Browser
 
-A tiny web browser written from scratch in Rust. Still pretty early, but it actually works.
+A tiny web browser written from scratch in Rust. Linux first (X11 + Wayland).
 
-![Rust](https://img.shields.io/badge/made_with-Rust-orange?logo=rust&logoColor=white)
-![Status](https://img.shields.io/badge/status-in_development-yellow)
-![License](https://img.shields.io/badge/License-Apache--2.0-blue)
+## Build & run
+    cargo run --release                       # welcome page
+    cargo run --release -- https://example.com
+    cargo run --release -- --dump <url>       # headless: print laid-out text
 
-Rusty Browser is basically my attempt at making a browser without relying on an existing browser engine. It fetches pages, parses HTML, lays out text and draws everything itself.
+Needs Rust 1.75+ (recent stable recommended). Arimo is built in, so no system
+fonts are required. Release binary is ~5.5 MB.
 
-It's not trying to replace Firefox or anything, just a small project to learn how browsers work under the hood.
-
-## Running it
-
-You'll need Rust 1.75+ installed. Recent stable is recommended.
-
-```bash
-# build and open the welcome page
-cargo run --release
-
-# open a website
-cargo run --release -- https://example.com
-
-# headless mode, prints the laid-out page text
-cargo run --release -- --dump https://example.com
-```
-
-Arimo is bundled, so you don't need to install any fonts yourself. The release binary is around 5.5 MB.
-
-## Controls
-
-| Key | Action |
-|---|---|
-| Up / Down | Scroll |
-| PageUp / PageDown | Scroll faster |
-| Home / End | Jump to top / bottom |
-| Mouse wheel | Scroll |
-| Left click | Follow links |
-| Backspace | Go back |
-| Esc | Quit |
-
-Nothing too complicated for now. More navigation stuff will come later.
+## Keys
+Up/Down/PageUp/PageDown/Home/End/mouse wheel scroll, click links, Backspace = back, Esc = quit.
 
 ## Theme & fonts
-
-You can customize the colors and fonts by copying the example config:
-
-```bash
-cp theme.example.conf ~/.config/rusty-browser/theme.conf
-```
-
-The `font` setting accepts font family names or file paths. For example:
-
-```ini
-font = Segoe UI, Inter, ...
-```
-
-Downloaded Google Fonts should work too, as long as you point to the right file.
-
-If a character isn't available in your selected font (CJK, Arabic, etc.), Rusty Browser tries to find a fallback automatically through fontconfig (`fc-match`).
-
-For debugging, you can dump a page screenshot:
-
-```bash
-cargo run --release -- --dump https://example.com --shot out.ppm
-```
-
-## How it works
-
-The browser is split into a few smaller parts. Nothing too fancy, each file handles its own thing.
-
-Inside `src/`:
-
-| File | What it does |
-|---|---|
-| `net.rs` | Fetches URLs using ureq + rustls and resolves links |
-| `theme.rs` | Handles colors and font configuration |
-| `fonts.rs` | Font chain with per-character fallback |
-| `layout.rs` | Turns the html5ever DOM into positioned words, including block flow and inline wrapping |
-| `render.rs` | CPU glyph rasterizer using fontdue, draws into a pixel buffer |
-| `main.rs` | Window, softbuffer presentation, input handling and navigation |
-
-The general idea is to keep things relatively simple and build up the browser engine piece by piece.
-
-## What's planned
-
-There's still quite a bit missing. Current ideas / roadmap:
-
-- [ ] URL bar editing (type a URL + Enter)
-- [ ] CSS parsing with cssparser + selector cascade
-- [ ] Box model and flexbox through taffy
-- [ ] Image support (PNG / JPEG)
-- [ ] Async networking and a loading indicator
-- [ ] JavaScript support through boa_engine
-- [ ] SIMD optimizations and other performance stuff
-
-Some of these are probably gonna take a while.
+Copy `theme.example.conf` to `~/.config/rusty-browser/theme.conf`.
+`font = Segoe UI, Inter, ...` takes family names or file paths (e.g. a downloaded
+Google Font). Characters missing from your fonts (CJK, Arabic...) are looked up
+automatically through fontconfig (`fc-match`). Debug: `--dump <url> --shot out.ppm`.
 
 ## Licenses
+Bundled font: Arimo, (c) 2026 The Arimo Project Authors, SIL Open Font License 1.1
+(`fonts/OFL.txt`). Keep that file when redistributing.
 
-The project license (doesen't apply to the fonts and other things that have their own license)
+## Architecture (src/)
+- net.rs     fetch URL (ureq + rustls), resolve links
+- theme.rs   colors + font list, loaded from theme.conf
+- fonts.rs   font chain with per-character fallback
+- css.rs     CSS parser, selectors (combinators, attributes, :not, :first-child...), colors
+- style.rs   cascade: specificity, inheritance, !important, var(), shorthands, UA stylesheet
+- layout.rs  loads HTML + <style>/<link> sheets; box layout (margin collapsing, wrapping, text-align, lists, tables)
+- render.rs  CPU glyph rasterizer (fontdue) into a pixel buffer, toolbar
+- main.rs    winit window, softbuffer presentation, input, navigation
 
-[Apache License 2.0](LICENSE)
+## CSS support (v0.2)
+Supported: type/class/id/attribute selectors, descendant/child/sibling combinators, specificity,
+inheritance, !important, inline style="", var(), @media (min/max-width), colors (named/hex/rgb/hsl),
+display, margin/padding/border, width/max-width/min-width/height, box-sizing, background(-color),
+color, font-size/weight/shorthand, line-height, text-align/decoration/transform, white-space,
+list-style, presentational attrs (bgcolor, align, width, <font color>, <center>).
+Not yet: float, position, images/background images, real table layout (rows split equally),
+italic, font-family, pseudo-elements, :hover, calc(), flex/grid (rows are approximated).
 
----
-
-The bundled font is **Arimo**, © 2026 The Arimo Project Authors, licensed under the SIL Open Font License 1.1.
-
-See `fonts/OFL.txt` for the full license. Please keep that file when redistributing.
-
----
-
-That's pretty much it. It's a small browser project, still a work in progress, and there's a lot left to build.
+## Roadmap
+1. URL bar editing (type + Enter)      4. Images (PNG/JPEG decoders)
+2. Async networking + loading state    5. float / basic flexbox, real table columns
+3. Italic + monospace fonts            6. JavaScript (boa_engine), SIMD hot paths

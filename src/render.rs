@@ -1,7 +1,7 @@
 //! Software painter: rasterizes glyphs into a 0x00RRGGBB pixel buffer.
 
 use crate::fonts::Fonts;
-use crate::layout::Page;
+use crate::layout::{Item, Page};
 use crate::theme::Theme;
 use fontdue::Metrics;
 use std::collections::HashMap;
@@ -63,14 +63,21 @@ impl Painter {
 
     pub fn draw(&mut self, buf: &mut [u32], w: usize, h: usize, fonts: &Fonts, theme: &Theme, page: &Page, scroll: f32, url: &str) {
         let mut s = Surface { buf, w, h };
-        s.fill_rect(0, 0, w as i32, h as i32, theme.bg);
+        s.fill_rect(0, 0, w as i32, h as i32, page.bg.unwrap_or(theme.bg));
         let top = BAR_H as f32;
-        for word in &page.words {
-            let by = word.y - scroll + top;
-            if by < top - word.size * 2.0 || by > h as f32 + word.size { continue; }
-            self.text(&mut s, fonts, &word.text, word.x, by, word.size, word.bold, word.color);
-            if word.link.is_some() {
-                s.fill_rect((word.x - word.gap) as i32, by as i32 + 2, (word.w + word.gap).ceil() as i32, 1, word.color);
+        for item in &page.items {
+            match item {
+                Item::Rect { x, y, w: rw, h: rh, color } => {
+                    let ry = y - scroll + top;
+                    if ry > h as f32 || ry + rh < top { continue; }
+                    s.fill_rect(x.round() as i32, ry.round() as i32, rw.round().max(0.0) as i32, rh.round().max(0.0) as i32, *color);
+                }
+                Item::Word { text, x, y, w: ww, size, bold, color, underline, gap } => {
+                    let by = y - scroll + top;
+                    if by < top - size * 2.0 || by > h as f32 + size { continue; }
+                    self.text(&mut s, fonts, text, *x, by, *size, *bold, *color);
+                    if *underline { s.fill_rect((x - gap) as i32, by as i32 + 2, (ww + gap).ceil() as i32, 1, *color); }
+                }
             }
         }
         // toolbar drawn last so content scrolls underneath it

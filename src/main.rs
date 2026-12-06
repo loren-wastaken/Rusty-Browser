@@ -1,15 +1,16 @@
 //! Rusty Browser - a tiny from-scratch browser. Linux first.
 
+mod css;
 mod fonts;
 mod layout;
 mod net;
 mod render;
+mod style;
 mod theme;
 
 use fonts::Fonts;
-use layout::Page;
+use layout::{Doc, Item, Page};
 use theme::Theme;
-use markup5ever_rcdom::RcDom;
 use softbuffer::GraphicsContext;
 use winit::dpi::LogicalSize;
 use winit::event::{ElementState, Event, MouseButton, MouseScrollDelta, VirtualKeyCode, WindowEvent};
@@ -19,7 +20,7 @@ use winit::window::{Window, WindowBuilder};
 struct Tab {
     url: String,
     history: Vec<String>,
-    dom: RcDom,
+    doc: Doc,
     page: Page,
     scroll: f32,
 }
@@ -29,11 +30,11 @@ fn error_page(url: &str, err: &str) -> String {
     format!("<h1>Could not load page</h1><p>{}</p><p>{}</p>", esc(url), esc(err))
 }
 
-fn load(url: &str, fonts: &Fonts, theme: &Theme, width: f32) -> (RcDom, Page) {
+fn load(url: &str, fonts: &Fonts, theme: &Theme, width: f32) -> (Doc, Page) {
     let html = net::fetch(url).unwrap_or_else(|e| error_page(url, &e));
-    let dom = layout::parse(&html);
-    let page = layout::layout(&dom, fonts, theme, width, url);
-    (dom, page)
+    let doc = layout::load_doc(&html, url, theme);
+    let page = layout::layout(&doc, fonts, theme, width);
+    (doc, page)
 }
 
 fn main() {
@@ -49,11 +50,15 @@ fn main() {
         println!("title: {}", page.title);
         println!("fonts: {:?}", fonts.names);
         let mut last = f32::MIN;
-        for w in &page.words {
-            if (w.y - last).abs() > 0.5 { println!(); last = w.y; }
-            print!("{} ", w.text);
+        let mut words = 0;
+        for it in &page.items {
+            if let Item::Word { text, y, .. } = it {
+                if (y - last).abs() > 0.5 { println!(); last = *y; }
+                print!("{} ", text);
+                words += 1;
+            }
         }
-        println!("\n\n{} words, page height {:.0}px, {} fallback fonts loaded", page.words.len(), page.height, fonts.fallback_count());
+        println!("\n\n{} words, {} items, page height {:.0}px, {} fallback fonts loaded", words, page.items.len(), page.height, fonts.fallback_count());
         if let Some(out) = args.iter().position(|a| a == "--shot").and_then(|i| args.get(i + 1)) {
             save_ppm(out, &fonts, &theme, &page, &start);
         }
@@ -69,9 +74,9 @@ fn main() {
     let mut gc = unsafe { GraphicsContext::new(&window, &window) }.expect("cannot create surface");
 
     let size = window.inner_size();
-    let (dom, page) = load(&start, &fonts, &theme, size.width as f32);
+    let (doc, page) = load(&start, &fonts, &theme, size.width as f32);
     window.set_title(&title_for(&page));
-    let mut tab = Tab { url: start.clone(), history: vec![], dom, page, scroll: 0.0 };
+    let mut tab = Tab { url: start.clone(), history: vec![], doc, page, scroll: 0.0 };
     let mut painter = render::Painter::default();
     let mut mouse = (0.0f32, 0.0f32);
     let (mut w, mut h) = (size.width as usize, size.height as usize);
@@ -88,7 +93,7 @@ fn main() {
                     w = s.width as usize;
                     h = s.height as usize;
                     buf.resize(w * h, 0);
-                    tab.page = layout::layout(&tab.dom, &fonts, &theme, w as f32, &tab.url);
+                    tab.page = layout::layout(&tab.doc, &fonts, &theme, w as f32);
                     window.request_redraw();
                 }
                 WindowEvent::MouseWheel { delta, .. } => {
@@ -104,10 +109,9 @@ fn main() {
                 WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Left, .. } => {
                     if mouse.1 >= render::BAR_H as f32 {
                         let cy = mouse.1 - render::BAR_H as f32 + tab.scroll;
-                        let hit = tab.page.words.iter().find(|wd| {
-                            wd.link.is_some() && mouse.0 >= wd.x && mouse.0 <= wd.x + wd.w
-                                && cy >= wd.y - wd.size && cy <= wd.y + wd.size * 0.35
-                        }).and_then(|wd| wd.link.clone());
+                        let hit = tab.page.links.iter().find(|l| {
+                            mouse.0 >= l.x && mouse.0 <= l.x + l.w && cy >= l.y - l.size && cy <= l.y + l.size * 0.35
+                        }).map(|l| l.url.to_string());
                         if let Some(link) = hit {
                             navigate(&mut tab, &fonts, &theme, w as f32, link, true);
                             window.set_title(&title_for(&tab.page));
@@ -158,9 +162,9 @@ fn clamp(tab: &mut Tab, view_h: f32) {
 
 fn navigate(tab: &mut Tab, fonts: &Fonts, theme: &Theme, width: f32, url: String, push: bool) {
     if push { tab.history.push(tab.url.clone()); }
-    let (dom, page) = load(&url, fonts, theme, width);
+    let (doc, page) = load(&url, fonts, theme, width);
     tab.url = url;
-    tab.dom = dom;
+    tab.doc = doc;
     tab.page = page;
     tab.scroll = 0.0;
 }
